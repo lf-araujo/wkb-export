@@ -150,7 +150,8 @@ $endfor$
 <body>
 <div id="content" class="content">
 $if(title)$<h1 class="title">$title$$if(subtitle)$<br/><span class="subtitle">$subtitle$</span>$endif$</h1>
-$endif$$if(toc)$<div id="table-of-contents" role="doc-toc">
+$endif$$if(byline)$$if(author)$<p class="author byline" style="text-align:center;">$for(author)$$author$$sep$, $endfor$</p>
+$endif$$endif$$if(toc)$<div id="table-of-contents" role="doc-toc">
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 $table-of-contents$
@@ -161,11 +162,12 @@ $abstract$
 </div>
 $endif$$body$
 </div>
-<div id="postamble" class="status">
+$if(nopostamble)$$else$<div id="postamble" class="status">
 $if(author)$<p class="author">Author: $for(author)$$author$$sep$, $endfor$</p>
 $endif$$if(date)$<p class="date">Date: $date$</p>
 $endif$<p class="date">Created: $created$</p>
 </div>
+$endif$
 </body>
 </html>
 """
@@ -264,13 +266,15 @@ proc embedImages*(html, baseDir: string; embedded, linked: var int): string =
 
 
 proc renderNotebookHtml*(src: string; setupLines, bodyLines: seq[string]; outFile: string;
-                         defaultHead = ""; extraBody = ""):
+                         defaultHead = ""; extraBody = ""; byline = false;
+                         postamble = true):
     tuple[ok: bool; msg: string; embedded, linked: int] =
   ## Render `bodyLines` (org, exports already applied) to a self-contained
   ## `outFile` in the notebook style. The CSS and #+OPTIONS come from
   ## `setupLines` (following #+SETUPFILE relative to `src`); `defaultHead`
   ## is used when they give no #+HTML_HEAD. `extraBody` is HTML added at the
-  ## end of the page (before </body>).
+  ## end of the page (before </body>). `byline`: the authors under the
+  ## title; `postamble`: the Author/Created footer (reports keep it).
   let pandocExe = findExe("pandoc")
   if pandocExe.len == 0: return (false, "pandoc not on PATH", 0, 0)
   let dir = src.parentDir
@@ -291,6 +295,8 @@ proc renderNotebookHtml*(src: string; setupLines, bodyLines: seq[string]; outFil
                "--include-in-header=" & tmp / "head.html",
                "--shift-heading-level-by=1",
                "-V", "created=" & now().format("yyyy-MM-dd ddd HH:mm")]
+  if byline: args.add @["-V", "byline=true"]
+  if not postamble: args.add @["-V", "nopostamble=true"]
   # org defaults: toc and section numbers on, unless #+OPTIONS says otherwise
   let toc = optionValue(options, "toc")
   if toc != "nil":
