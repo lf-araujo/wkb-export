@@ -303,12 +303,16 @@ proc renderNotebookHtml*(src: string; setupLines, bodyLines: seq[string]; outFil
     args.add "--toc"
     if toc.len > 0 and toc[0] in Digits: args.add "--toc-depth=" & toc
   if optionValue(options, "num") != "nil": args.add "--number-sections"
-  var bib = ""
+  # every #+bibliography: -- a paper may cite from several .bib files
+  var bibs: seq[string]
   for ln in setupLines:
-    let v = keywordValue(ln, "#+bibliography:")
-    if v.len > 0 and bib.len == 0: bib = if v.isAbsolute: v else: dir / v
-  if bib.len > 0 and fileExists(bib):
-    args.add @["--citeproc", "--bibliography=" & bib, "-M", "citeproc-sidenotes=true"]
+    let v = keywordValue(ln, "#+bibliography:").expandTilde
+    if v.len == 0: continue
+    let path = if v.isAbsolute: v else: dir / v
+    if fileExists(path) and path notin bibs: bibs.add path
+  if bibs.len > 0:
+    args.add @["--citeproc", "-M", "citeproc-sidenotes=true"]
+    for b in bibs: args.add "--bibliography=" & b
   args.add @["--lua-filter=" & tmp / "filter.lua"]    # after citeproc: sees formatted cites
   args.add @[orgTmp, "-o", outFile & ".tmp"]
   let p = startProcess(pandocExe, workingDir = dir, args = args, options = {poStdErrToStdOut})
