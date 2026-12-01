@@ -17,6 +17,7 @@
 
 import std/[os, strutils, sequtils]
 import wkbcore
+import orgbabel          # blockTable, runningPrefix (wkb-babel)
 import wkblayout         # expandLayout (backend-neutral layout directives)
 import notebookcore      # the look: filter, template, CSS collection, pandoc run
 export notebookcore
