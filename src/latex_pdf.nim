@@ -35,6 +35,10 @@ var
   gPdfKeepAux* = false   ## keep .aux/.log/.out/.toc after a clean build
 
 proc latexPdfExport*(app: var App) =
+  ## Export this org file as a PDF article (<name>.pdf beside it), through
+  ## pandoc and LaTeX (lualatex or xelatex). #+LATEX_CLASS, #+LATEX_HEADER
+  ## and the bibliography lines are honoured. On a LaTeX error, the log's
+  ## first error is shown.
   if app.filePath.len == 0 or not app.filePath.toLowerAscii.endsWith(".org"):
     app.msg = "pdf: save the buffer as an .org file first"; return
   if findExe("pandoc").len == 0:

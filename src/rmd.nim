@@ -144,6 +144,8 @@ proc orgToRmd*(app: App; lines: seq[string]; dir: string): tuple[ok: bool; text,
   (true, (yaml & outLines).join("\n").strip(leading = false) & "\n", "")
 
 proc rmdExport*(app: var App) =
+  ## Export this org file as R Markdown (<name>.Rmd beside it): prose via
+  ## pandoc, src blocks as knitr chunks that run again when knitted.
   if app.filePath.len == 0 or not app.filePath.toLowerAscii.endsWith(".org"):
     app.msg = "rmd: save the buffer as an .org file first"; return
   if findExe("pandoc").len == 0:

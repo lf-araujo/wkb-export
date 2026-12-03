@@ -79,6 +79,9 @@ proc applyExports*(app: App; lines: seq[string]; running: var int): seq[string] 
       result[b.header] = keep.join(" ")
 
 proc notebookHtmlExport*(app: var App) =
+  ## Export this org file as a self-contained HTML notebook (<name>.html
+  ## beside it): code, results and figures, in the style of an Emacs
+  ## notebook. Needs pandoc.
   if app.filePath.len == 0 or not app.filePath.toLowerAscii.endsWith(".org"):
     app.msg = "notebook-html: save the buffer as an .org file first"; return
   if findExe("pandoc").len == 0:

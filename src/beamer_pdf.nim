@@ -187,6 +187,9 @@ proc toPandocOrg*(lines: seq[string]): seq[string] =
       writeDrawer(result, heads[headAt[i]], @[])   # e.g. a columns frame: right under it
 
 proc beamerPdfExport*(app: var App) =
+  ## Export this org file as Beamer slides (<name>.pdf beside it), through
+  ## pandoc and LaTeX (lualatex or xelatex): each heading at the slide
+  ## level is a frame.
   if app.filePath.len == 0 or not app.filePath.toLowerAscii.endsWith(".org"):
     app.msg = "beamer: save the buffer as an .org file first"; return
   if findExe("pandoc").len == 0:
