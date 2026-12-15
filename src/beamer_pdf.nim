@@ -13,7 +13,8 @@
 ##   :BEAMER_col: 0.4             -> a pandoc column (width 40%) in a columns frame
 ##   :BEAMER_opt: standout        -> frame options (standout, fragile, plain, ...)
 ##   :BEAMER_env: alertblock      -> .alert / .example blocks
-##   #+ATTR_LATEX: :width/:height -> image size
+##   #+ATTR_LATEX: :width/:height -> image size, with or without a #+CAPTION:
+##                                   (px as in LaTeX: 1/72 in)
 ##   #+BEAMER_THEME / _FONT_THEME / _COLOR_THEME / _INNER_THEME / _OUTER_THEME
 ##   #+OPTIONS: H:n toc:...       -> --slide-level (org-beamer default 1) / --toc
 ##   #+CITE_EXPORT: csl <file>, #+BIBLIOGRAPHY -> --citeproc
@@ -39,6 +40,21 @@ var
 
 const frameOpts = ["standout", "fragile", "plain", "allowframebreaks", "shrink",
                    "squeeze", "noframenumbering", "t", "c", "b"]
+
+const figureSizeLua* = """
+-- pandoc's org reader puts the size of a captioned image on the Figure, where
+-- the LaTeX writer ignores it: move it to the image.
+function Figure(fig)
+  local w, h = fig.attributes.width, fig.attributes.height
+  if not (w or h) then return nil end
+  fig.attributes.width, fig.attributes.height = nil, nil
+  return fig:walk { Image = function(img)
+    img.attributes.width = img.attributes.width or w
+    img.attributes.height = img.attributes.height or h
+    return img
+  end }
+end
+"""  ## pandoc Lua filter
 
 proc run*(exe: string; args: seq[string]; dir: string): tuple[code: int; outp: string] =
   let p = startProcess(exe, workingDir = dir, args = args,
@@ -230,7 +246,8 @@ proc beamerPdfExport*(app: var App) =
   # -- pandoc args -----------------------------------------------------------------
   let h = optionValue(options, "H")
   var args = @["-f", "org", "-t", "beamer", "--standalone",
-               "--slide-level=" & (if h.len > 0: h else: "1")]
+               "--slide-level=" & (if h.len > 0: h else: "1"),
+               "--dpi=72"]   # ATTR_LATEX px: LaTeX's px is 1/72 in, pandoc's default 1/96
   let toc = optionValue(options, "toc")
   if toc != "nil":
     args.add "--toc"
@@ -272,8 +289,11 @@ proc beamerPdfExport*(app: var App) =
   let orgTmp = dir / (".wkb-export-" & src.splitFile.name & ".org")   # same dir: relative paths hold
   writeFile(orgTmp, body.join("\n") & "\n")
   defer: removeFile(orgTmp)
+  let luaTmp = orgTmp.changeFileExt("lua")
+  writeFile(luaTmp, figureSizeLua)
+  defer: removeFile(luaTmp)
   let tex = src.changeFileExt("tex")
-  args.add @[orgTmp, "-o", tex]
+  args.add @["--lua-filter=" & luaTmp, orgTmp, "-o", tex]
   let (pcode, pout) = run("pandoc", args, dir)
   if pcode != 0:
     let ls = pout.strip.splitLines
